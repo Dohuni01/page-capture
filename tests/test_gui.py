@@ -58,12 +58,14 @@ def shot(name):
     if len(sys.argv) < 2:
         return
     home = root.geometry()
-    root.geometry("+40+40")  # 작은 화면에서도 창이 잘리지 않게 잠깐 옮긴다
     root.attributes("-topmost", True)
+    root.update()  # 윈도우에서는 먼저 적용해 두지 않으면 아래 위치 이동이 무시된다
+    root.geometry("+40+40")  # 작은 화면에서도 창이 잘리지 않게 잠깐 옮긴다
     app.folder_text.set(r"저장 위치: C:\Users\me\page-capture\내 책.pdf")
     for _ in range(5):
         root.update()
         time.sleep(0.1)
+    assert root.winfo_rootx() < 100, f"창이 옮겨지지 않음: {root.geometry()}"
     area = {"left": root.winfo_rootx(), "top": root.winfo_rooty(),
             "width": root.winfo_width(), "height": root.winfo_height()}
     with core.MSS() as sct:
