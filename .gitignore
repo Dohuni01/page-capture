@@ -1,0 +1,8 @@
+# 캡처 결과물은 절대 올리지 않는다
+*.pdf
+*.png
+*.tmp
+region.json
+
+__pycache__/
+.venv/
