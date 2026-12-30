@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Package xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+         xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+         xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+         IgnorableNamespaces="uap rescap">
+  <!-- Name, Publisher, PublisherDisplayName은 파트너 센터의 "제품 ID"와 한 글자도 다르면 안 된다.
+       새 버전을 올릴 때는 Version을 올린다. 마지막 자리는 스토어 규칙상 항상 0이다. -->
+  <Identity Name="dohuni01.page-capture"
+            Publisher="CN=D8BFB2A5-5818-4F0F-A078-CE6163F0D44F"
+            Version="1.0.0.0"
+            ProcessorArchitecture="x64" />
+  <Properties>
+    <DisplayName>page-capture</DisplayName>
+    <PublisherDisplayName>dohuni01</PublisherDisplayName>
+    <Logo>Assets\StoreLogo.png</Logo>
+  </Properties>
+  <Dependencies>
+    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.17763.0" MaxVersionTested="10.0.26100.0" />
+  </Dependencies>
+  <Resources>
+    <Resource Language="ko-KR" />
+  </Resources>
+  <Applications>
+    <Application Id="PageCapture" Executable="app\page-capture.exe" EntryPoint="Windows.FullTrustApplication">
+      <uap:VisualElements DisplayName="page-capture"
+                          Description="화면에 띄운 문서를 자동으로 넘기며 캡처해서 PDF로 만드는 도구"
+                          BackgroundColor="transparent"
+                          Square150x150Logo="Assets\Square150x150Logo.png"
+                          Square44x44Logo="Assets\Square44x44Logo.png">
+        <uap:DefaultTile Wide310x150Logo="Assets\Wide310x150Logo.png" />
+      </uap:VisualElements>
+    </Application>
+  </Applications>
+  <Capabilities>
+    <rescap:Capability Name="runFullTrust" />
+  </Capabilities>
+</Package>

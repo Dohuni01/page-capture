@@ -53,6 +53,29 @@ def check_pages(app, expected):
     assert len(pages) == expected and not same, (len(pages), expected, same, app.status.get())
 
 
+def shot(name):
+    """인자로 폴더를 주면 설명서와 스토어에 쓸 화면 그림을 저장한다."""
+    if len(sys.argv) < 2:
+        return
+    home = root.geometry()
+    root.geometry("+40+40")  # 작은 화면에서도 창이 잘리지 않게 잠깐 옮긴다
+    root.attributes("-topmost", True)
+    app.folder_text.set(r"저장 위치: C:\Users\me\page-capture\내 책.pdf")
+    for _ in range(5):
+        root.update()
+        time.sleep(0.1)
+    area = {"left": root.winfo_rootx(), "top": root.winfo_rooty(),
+            "width": root.winfo_width(), "height": root.winfo_height()}
+    with core.MSS() as sct:
+        s = sct.grab(area)
+    out = Path(sys.argv[1])
+    out.mkdir(parents=True, exist_ok=True)
+    Image.frombytes("RGB", s.size, s.rgb).save(out / f"{name}.png")
+    root.attributes("-topmost", False)
+    root.geometry("+" + home.split("+", 1)[1])
+    root.update()
+
+
 open_viewer()
 root = tk.Tk()
 app = gui.App(root)
@@ -76,21 +99,14 @@ app.region_btn.invoke()
 assert app.region and abs(app.region["width"] - 432) < 4, app.region
 assert app.test_btn["state"] == "normal"
 print("영역 지정 OK", app.region)
-if len(sys.argv) > 1:  # README에 넣을 화면 그림 저장
-    app.folder_text.set(r"저장 위치: C:\Users\me\page-capture\내 책.pdf")
-    root.update()
-    time.sleep(0.3)
-    root.update()
-    x, y = root.winfo_rootx(), root.winfo_rooty()
-    with core.MSS() as sct:
-        s = sct.grab({"left": x, "top": y, "width": root.winfo_width(), "height": root.winfo_height()})
-    Image.frombytes("RGB", s.size, s.rgb).save(sys.argv[1])
+shot("1-ready")
 
 app.test_btn.invoke()
 pump(app, lambda: not app.running)
 check_pages(app, 5)
 assert app.pdf.exists() and app.open_btn["state"] == "normal"
 print("5장 시험 OK")
+shot("2-tested")
 
 core.saved_pages(app.folder)[2].unlink()  # 사용자가 중간 이미지를 지운 경우
 answers.append(True)
@@ -107,6 +123,7 @@ pump(app, lambda: not app.running, 90)
 check_pages(app, TOTAL - 1)
 assert "다 됐어요" in app.status.get()
 print("이어서 끝까지 OK")
+shot("3-done")
 
 app.pdf.unlink()
 app.pdf_btn.invoke()

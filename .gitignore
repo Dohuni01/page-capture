@@ -2,6 +2,7 @@
 *.pdf
 *.png
 !docs/*.png
+!store/assets/*.png
 *.tmp
 region.json
 
@@ -10,3 +11,5 @@ __pycache__/
 build/
 dist/
 *.spec
+screenshots/
+*.msix

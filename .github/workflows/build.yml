@@ -23,7 +23,7 @@ jobs:
       - run: python -m pip install -r requirements.txt pyinstaller
 
       - name: 가짜 뷰어로 전체 흐름 테스트
-        run: python tests/test_gui.py windows-screenshot.png
+        run: python tests/test_gui.py screenshots
 
       - name: exe 만들기
         run: >
@@ -37,13 +37,22 @@ jobs:
           if (-not $p.WaitForExit(90000)) { $p.Kill(); throw "exe가 끝나지 않음" }
           if ($p.ExitCode -ne 0) { throw "exe 실패: $($p.ExitCode)" }
 
+      - name: 스토어용 MSIX 만들기
+        shell: pwsh
+        run: ./store/build_msix.ps1
+
+      - name: MSIX를 설치해서 켜지는지 확인
+        shell: powershell
+        run: ./store/test_msix.ps1
+
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: page-capture
           path: |
             dist/page-capture.exe
-            windows-screenshot.png
+            dist/page-capture.msix
+            screenshots
 
       # 깃허브 화면에서 릴리스를 먼저 만들었으면 거기에 exe만 붙이고, 태그만 있으면 릴리스도 만든다
       - name: 릴리스에 올리기
