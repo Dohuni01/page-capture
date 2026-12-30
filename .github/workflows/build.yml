@@ -45,9 +45,13 @@ jobs:
             dist/page-capture.exe
             windows-screenshot.png
 
+      # 깃허브 화면에서 릴리스를 먼저 만들었으면 거기에 exe만 붙이고, 태그만 있으면 릴리스도 만든다
       - name: 릴리스에 올리기
         if: startsWith(github.ref, 'refs/tags/')
-        shell: pwsh
+        shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create $env:GITHUB_REF_NAME dist/page-capture.exe --title "page-capture $env:GITHUB_REF_NAME" --notes "page-capture.exe를 받아 더블클릭하면 실행됩니다. 파이썬을 설치하지 않아도 됩니다."
+          TAG: ${{ github.ref_name }}
+        run: |
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "page-capture $TAG" --notes "page-capture.exe를 받아 더블클릭하면 실행됩니다."
+          gh release upload "$TAG" dist/page-capture.exe --clobber
