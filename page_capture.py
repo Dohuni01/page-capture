@@ -12,6 +12,7 @@ import argparse
 import io
 import json
 import sys
+import threading
 import time
 from pathlib import Path
 
@@ -38,11 +39,16 @@ CHANGED_RATIO = 0.0002  # 이 비율보다 많은 픽셀이 바뀌면 "다른 �
 POLL = 0.15  # 화면을 다시 확인하는 간격(초)
 
 
+stop_requested = threading.Event()  # 창 프로그램의 "멈추기" 버튼이 켠다
+
+
 class Stopped(Exception):
-    """사용자가 ESC를 눌렀다."""
+    """사용자가 멈추기를 요청했다 (ESC 또는 버튼)."""
 
 
 def check_stop():
+    if stop_requested.is_set():
+        raise Stopped
     if WINDOWS and ctypes.windll.user32.GetAsyncKeyState(0x1B) & 0x8001:
         raise Stopped
 
@@ -69,8 +75,8 @@ def is_single_color(img):
     return high - low < 8
 
 
-def select_region():
-    """주 모니터 화면을 띄워 놓고 드래그로 페이지 영역을 고르게 한다."""
+def _overlay(parent, message, pick):
+    """주 모니터 화면을 통째로 띄우고 pick(canvas, finish)이 고른 값을 돌려준다."""
     import tkinter as tk
 
     from PIL import ImageTk
@@ -80,48 +86,76 @@ def select_region():
         shot = sct.grab(mon)
     img = Image.frombytes("RGB", shot.size, shot.rgb)
 
-    root = tk.Tk()
-    root.overrideredirect(True)
-    root.geometry(f"{mon['width']}x{mon['height']}+{mon['left']}+{mon['top']}")
-    root.attributes("-topmost", True)
-    canvas = tk.Canvas(root, cursor="cross", highlightthickness=0)
+    win = tk.Toplevel(parent) if parent else tk.Tk()
+    win.overrideredirect(True)
+    win.geometry(f"{mon['width']}x{mon['height']}+{mon['left']}+{mon['top']}")
+    win.attributes("-topmost", True)
+    canvas = tk.Canvas(win, cursor="cross", highlightthickness=0)
     canvas.pack(fill="both", expand=True)
-    photo = ImageTk.PhotoImage(img)
+    photo = ImageTk.PhotoImage(img, master=win)
     canvas.create_image(0, 0, image=photo, anchor="nw")
-    canvas.create_rectangle(0, 0, 620, 44, fill="black")
-    canvas.create_text(12, 22, anchor="w", fill="white", font=("Malgun Gothic", 13),
-                       text="페이지 부분만 드래그하세요 (ESC: 취소)")
-    state = {"start": None, "box": None, "rect": None}
+    text = canvas.create_text(20, 28, anchor="w", fill="white", font=("Malgun Gothic", 14, "bold"),
+                              text=message + "  (ESC: 취소)")
+    x0, y0, x1, y1 = canvas.bbox(text)
+    canvas.create_rectangle(x0 - 20, y0 - 14, x1 + 16, y1 + 14, fill="#1B2559", outline="")
+    canvas.tag_raise(text)
+    result = []
 
-    def press(e):
-        state["start"] = (e.x, e.y)
-        state["rect"] = canvas.create_rectangle(e.x, e.y, e.x, e.y, outline="red", width=2)
+    def finish(value):
+        result.append(value)
+        win.destroy()
 
-    def drag(e):
-        if state["start"]:
-            canvas.coords(state["rect"], *state["start"], e.x, e.y)
+    pick(canvas, finish)
+    win.bind("<Escape>", lambda e: win.destroy())
+    win.focus_force()
+    win.wait_window()
+    return (result[0], mon) if result else (None, mon)
 
-    def release(e):
-        if not state["start"]:
-            return
-        x0, y0 = state["start"]
-        left, right = sorted((x0, e.x))
-        top, bottom = sorted((y0, e.y))
-        if right - left > 50 and bottom - top > 50:
-            state["box"] = {"left": mon["left"] + left, "top": mon["top"] + top,
-                            "width": right - left, "height": bottom - top}
-            root.destroy()
-        else:
-            canvas.delete(state["rect"])
-            state["start"] = None
 
-    canvas.bind("<ButtonPress-1>", press)
-    canvas.bind("<B1-Motion>", drag)
-    canvas.bind("<ButtonRelease-1>", release)
-    root.bind("<Escape>", lambda e: root.destroy())
-    root.focus_force()
-    root.mainloop()
-    return state["box"]
+def select_region(parent=None):
+    """드래그로 페이지 영역을 고르게 한다. 취소하면 None."""
+
+    def pick(canvas, finish):
+        state = {"start": None, "rect": None}
+
+        def press(e):
+            state["start"] = (e.x, e.y)
+            state["rect"] = canvas.create_rectangle(e.x, e.y, e.x, e.y, outline="red", width=3)
+
+        def drag(e):
+            if state["start"]:
+                canvas.coords(state["rect"], *state["start"], e.x, e.y)
+
+        def release(e):
+            if not state["start"]:
+                return
+            left, right = sorted((state["start"][0], e.x))
+            top, bottom = sorted((state["start"][1], e.y))
+            if right - left > 50 and bottom - top > 50:
+                finish((left, top, right - left, bottom - top))
+            else:
+                canvas.delete(state["rect"])
+                state["start"] = None
+
+        canvas.bind("<ButtonPress-1>", press)
+        canvas.bind("<B1-Motion>", drag)
+        canvas.bind("<ButtonRelease-1>", release)
+
+    box, mon = _overlay(parent, "책 페이지 부분만 드래그하세요", pick)
+    if not box:
+        return None
+    left, top, width, height = box
+    return {"left": mon["left"] + left, "top": mon["top"] + top, "width": width, "height": height}
+
+
+def select_point(parent=None):
+    """클릭으로 '다음 페이지' 위치를 고르게 한다. 취소하면 None."""
+
+    def pick(canvas, finish):
+        canvas.bind("<ButtonRelease-1>", lambda e: finish((e.x, e.y)))
+
+    point, mon = _overlay(parent, "'다음 페이지' 버튼을 클릭하세요", pick)
+    return (mon["left"] + point[0], mon["top"] + point[1]) if point else None
 
 
 def wait_for_page(grab, previous, timeout):
@@ -146,9 +180,15 @@ def saved_pages(folder):
     return sorted(folder.glob("page_*.png"))
 
 
-def capture(folder, grab, turn, max_pages, timeout):
+def print_progress(count):
+    print(f"\r{count}장 저장", end="", flush=True)
+
+
+def capture(folder, grab, turn, max_pages, timeout, on_save=print_progress):
     pages = saved_pages(folder)
     count = len(pages)
+    # 중간 이미지를 지운 뒤 이어서 해도 남은 파일을 덮어쓰지 않게, 마지막 번호 다음부터 매긴다
+    number = int(pages[-1].stem.split("_")[1]) if pages else 0
     if max_pages and count >= max_pages:
         print(f"이미 {count}장이 저장되어 있습니다.")
         return "limit"
@@ -158,12 +198,13 @@ def capture(folder, grab, turn, max_pages, timeout):
         return "blank"
 
     def save(img):
-        nonlocal count
+        nonlocal count, number
         count += 1
+        number += 1
         part = folder / "saving.tmp"
         img.save(part, format="PNG")
-        part.replace(folder / f"page_{count:04d}.png")
-        print(f"\r{count}장 저장", end="", flush=True)
+        part.replace(folder / f"page_{number:04d}.png")
+        on_save(count)
 
     # 이어서 할 때 화면이 마지막 저장본과 같으면 중복 저장하지 않는다
     if pages:
@@ -211,8 +252,11 @@ def make_pdf(folder, out):
         height = width * h / w
         return width, height, width, height
 
-    with open(out, "wb") as f:
+    # 다 만든 뒤에 바꿔치기해서, 중간에 실패해도 예전 PDF가 깨지지 않게 한다
+    part = folder / "pdf.tmp"
+    with open(part, "wb") as f:
         img2pdf.convert([page_bytes(p) for p in pages], layout_fun=layout, outputstream=f)
+    part.replace(out)
     print(f"완성: {out.resolve()} ({out.stat().st_size / 1024 / 1024:.0f}MB)")
 
 
