@@ -2,7 +2,7 @@
 
 화면에 띄운 문서를 자동으로 넘기며 캡처해서 PDF 한 개로 묶어 주는 Windows용 프로그램입니다.
 
-**[Microsoft Store에서 무료로 설치하기](https://apps.microsoft.com/detail/9P4PXCL583QK)**
+**[Microsoft Store에서 무료로 설치하기](https://apps.microsoft.com/detail/9PCKQM2JPH4Z)**
 
 ## 만든 이유
 
@@ -15,7 +15,7 @@ ebook으로 공부할 때 뷰어 안에서 필기하기가 불편했습니다. G
 
 파이썬을 설치하지 않아도 됩니다. Windows 10(1809) 이상에서 동작합니다.
 
-1. [Microsoft Store](https://apps.microsoft.com/detail/9P4PXCL583QK)에서 설치하고 시작 메뉴에서 `page-capture`를 실행합니다.
+1. [Microsoft Store](https://apps.microsoft.com/detail/9PCKQM2JPH4Z)에서 설치하고 시작 메뉴에서 `page-capture`를 실행합니다.
 2. ebook 뷰어에 책 첫 페이지를 띄웁니다. 한 페이지 보기로 두고 넘김 애니메이션은 끕니다.
 3. **영역 지정하기**를 누르고 페이지 부분만 드래그합니다.
 4. **5장만 시험하기**를 누릅니다. 끝나면 **PDF 열기**로 화질과 순서를 확인합니다.
