@@ -1,6 +1,8 @@
 # page-capture
 
-화면에 띄운 문서를 자동으로 넘기며 캡처해서 PDF 한 개로 묶어 주는 Windows용 파이썬 스크립트입니다.
+화면에 띄운 문서를 자동으로 넘기며 캡처해서 PDF 한 개로 묶어 주는 Windows용 프로그램입니다.
+
+**[Microsoft Store에서 무료로 설치하기](https://apps.microsoft.com/detail/9P4PXCL583QK)**
 
 ## 만든 이유
 
@@ -11,9 +13,9 @@ ebook으로 공부할 때 뷰어 안에서 필기하기가 불편했습니다. G
 
 ## 바로 쓰기
 
-파이썬을 설치하지 않아도 됩니다. Windows에서만 동작합니다.
+파이썬을 설치하지 않아도 됩니다. Windows 10(1809) 이상에서 동작합니다.
 
-1. [Releases](https://github.com/Dohuni01/page-capture/releases/latest)에서 `page-capture.exe`를 받아 더블클릭합니다.
+1. [Microsoft Store](https://apps.microsoft.com/detail/9P4PXCL583QK)에서 설치하고 시작 메뉴에서 `page-capture`를 실행합니다.
 2. ebook 뷰어에 책 첫 페이지를 띄웁니다. 한 페이지 보기로 두고 넘김 애니메이션은 끕니다.
 3. **영역 지정하기**를 누르고 페이지 부분만 드래그합니다.
 4. **5장만 시험하기**를 누릅니다. 끝나면 **PDF 열기**로 화질과 순서를 확인합니다.
@@ -21,9 +23,6 @@ ebook으로 공부할 때 뷰어 안에서 필기하기가 불편했습니다. G
 6. 완성된 PDF를 iCloud Drive나 Google Drive에 올리고 GoodNotes에서 가져옵니다.
 
 캡처하는 동안에는 마우스와 키보드를 쓰지 마세요. 멈추려면 ESC를 1초 정도 누릅니다.
-
-> 처음 실행할 때 "Windows의 PC 보호" 창이 뜰 수 있습니다. 개인이 만들어 서명이 없는 프로그램이라 나오는 안내입니다.
-> 코드는 이 저장소에 모두 공개되어 있으니 확인한 뒤 **추가 정보 → 실행**을 누르거나, 아래 방법으로 직접 실행하세요.
 
 ## 잘 안 될 때
 
@@ -59,13 +58,15 @@ py page_capture_gui.py
 ```
 
 - 명령어로 쓰기: `py page_capture.py --help`
-- exe 만들기: `build_exe.bat` 실행
+- exe 만들기: `build_exe.bat` 실행 (서명이 없어 다른 PC에서는 Windows가 막을 수 있습니다)
+- 스토어용 패키지 만들기: `store/build_msix.ps1` 실행 (Windows SDK 필요)
 - 테스트: `py tests/test_gui.py` (가짜 뷰어를 띄우고 마우스를 직접 움직입니다)
 
 ## 사용 전에 확인하세요
 
 - 개인 학습용입니다. 캡처한 파일을 공유하거나 배포하거나 판매하지 마세요.
 - 구매한 ebook이라도 서비스 약관에서 캡처나 복제 프로그램 사용을 제한할 수 있으니 먼저 확인하세요.
+- 캡처한 파일은 내 PC에만 저장되고 외부로 전송되지 않습니다. ([개인정보처리방침](PRIVACY.md))
 - DRM이나 캡처 차단을 푸는 기능은 없습니다.
 - 사용에 따른 책임은 사용자에게 있습니다.
 
